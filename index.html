@@ -177,16 +177,17 @@ const ini=s=>(s||'?').slice(0,2).toUpperCase();
 const fmtDate=s=>{try{return new Date(s).toLocaleString()}catch{return ''}};
 function error(x){const a=document.getElementById('err');a.textContent=x;a.style.display='block'}
 function clearError(){const a=document.getElementById('err');a.textContent='';a.style.display='none'}
-function friendlyError(err){const m=err?.message||String(err||'Unknown error');if(/Invalid login credentials/i.test(m))return 'Email or password is incorrect.';if(/Email not confirmed/i.test(m))return 'Please confirm your email first, then sign in.';if(/row-level security|permission denied/i.test(m))return 'Supabase blocked this action. Please check the table or Storage policies.';return m}
+function friendlyError(err){const m=err?.message||String(err||'Unknown error');if(/over_email_send_rate_limit|after \d+ seconds/i.test(m))return 'Please wait before requesting another verification email. Check your inbox and spam folder first.';if(/Invalid login credentials/i.test(m))return 'Email or password is incorrect.';if(/Email not confirmed/i.test(m))return 'Please confirm your email first, then sign in.';if(/row-level security|permission denied/i.test(m))return 'Supabase blocked this action. Please check the table or Storage policies.';return m}
 function emailEl(){return document.getElementById('email')}
 function passEl(){return document.getElementById('pass')}
 async function signup(){
  clearError();const email=emailEl().value.trim(),password=passEl().value,username=document.getElementById('uname').value.trim().toLowerCase();
- if(!email||password.length<6||username.length<3)return error('Enter a valid email, password (at least 6 characters), and username (at least 3 characters).');
+ if(!email||password.length<8||username.length<3)return error('Enter a valid email, password (at least 8 characters), and username (at least 3 characters).');
  try{
-  const {data,error:err}=await sb.auth.signUp({email,password,options:{data:{username}}});if(err)throw err;
+  const {data,error:err}=await sb.auth.signUp({email,password,options:{data:{username},emailRedirectTo:window.location.origin}});
+  if(err)throw err;
   if(data.session){me=data.user;await ensureProfile(username);await enter()}
-  else error('Account created! Check your email to confirm it, then return here and sign in.');
+  else error('Account created! Check your email to confirm it, then return here and sign in. If you request another email, wait at least 60 seconds.');
  }catch(err){error(friendlyError(err))}
 }
 async function login(){
